@@ -103,7 +103,7 @@ fun SpendlyticAppRoot(
                                 LoginScreen(
                                     uiState = authState,
                                     onLogin = authViewModel::login,
-                                    onBeginOAuth = { container.tokenStorage.beginOAuthFlow() },
+                                    onLoginDemo = authViewModel::loginDemo,
                                     onNavigateRegister = {
                                         authViewModel.resetOtpFlow()
                                         guestNav.navigate(Routes.REGISTER)

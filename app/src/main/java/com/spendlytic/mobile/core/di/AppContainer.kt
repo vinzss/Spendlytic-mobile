@@ -1,7 +1,6 @@
 package com.spendlytic.mobile.core.di
 
 import android.content.Context
-import com.spendlytic.mobile.core.network.ApiClient
 import com.spendlytic.mobile.core.preferences.UserPreferencesStore
 import com.spendlytic.mobile.core.security.SecureTokenStorage
 import com.spendlytic.mobile.data.local.SpendlyticDatabase
@@ -14,13 +13,12 @@ class AppContainer(context: Context) {
     val tokenStorage: SecureTokenStorage by lazy { SecureTokenStorage(appContext) }
     val preferencesStore: UserPreferencesStore by lazy { UserPreferencesStore(appContext) }
     val database: SpendlyticDatabase by lazy { SpendlyticDatabase.build(appContext) }
-    val apiService by lazy { ApiClient.create(tokenStorage) }
 
     val authRepository: AuthRepository by lazy {
-        AuthRepository(appContext, apiService, tokenStorage, database)
+        AuthRepository(appContext, tokenStorage, database)
     }
 
     val financeRepository: FinanceRepository by lazy {
-        FinanceRepository(apiService, database)
+        FinanceRepository(tokenStorage, database)
     }
 }

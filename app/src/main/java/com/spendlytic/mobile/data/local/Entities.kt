@@ -1,12 +1,36 @@
 package com.spendlytic.mobile.data.local
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.spendlytic.mobile.domain.model.*
 
-@Entity(tableName = "incomes")
+@Entity(
+    tableName = "local_users",
+    indices = [Index(value = ["email"], unique = true)]
+)
+data class LocalUserEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val email: String,
+    val passwordHash: String,
+    val createdAt: String
+) {
+    fun toDomain(): User = User(
+        id = id,
+        name = name,
+        email = email,
+        createdAt = createdAt
+    )
+}
+
+@Entity(
+    tableName = "incomes",
+    indices = [Index(value = ["ownerId"])]
+)
 data class IncomeEntity(
     @PrimaryKey val id: String,
+    val ownerId: String,
     val title: String,
     val amount: Long,
     val date: String,
@@ -23,8 +47,9 @@ data class IncomeEntity(
     )
 
     companion object {
-        fun fromDomain(item: Income) = IncomeEntity(
+        fun fromDomain(item: Income, ownerId: String) = IncomeEntity(
             id = item.id,
+            ownerId = ownerId,
             title = item.title,
             amount = item.amount,
             date = item.date,
@@ -34,9 +59,13 @@ data class IncomeEntity(
     }
 }
 
-@Entity(tableName = "expenses")
+@Entity(
+    tableName = "expenses",
+    indices = [Index(value = ["ownerId"])]
+)
 data class ExpenseEntity(
     @PrimaryKey val id: String,
+    val ownerId: String,
     val title: String,
     val amount: Long,
     val date: String,
@@ -53,8 +82,9 @@ data class ExpenseEntity(
     )
 
     companion object {
-        fun fromDomain(item: Expense) = ExpenseEntity(
+        fun fromDomain(item: Expense, ownerId: String) = ExpenseEntity(
             id = item.id,
+            ownerId = ownerId,
             title = item.title,
             amount = item.amount,
             date = item.date,
@@ -64,9 +94,13 @@ data class ExpenseEntity(
     }
 }
 
-@Entity(tableName = "budgets")
+@Entity(
+    tableName = "budgets",
+    indices = [Index(value = ["ownerId", "category", "month", "year"], unique = true)]
+)
 data class BudgetEntity(
     @PrimaryKey val id: String,
+    val ownerId: String,
     val category: String,
     val month: String,
     val year: String,
@@ -91,8 +125,9 @@ data class BudgetEntity(
     )
 
     companion object {
-        fun fromDomain(item: Budget) = BudgetEntity(
+        fun fromDomain(item: Budget, ownerId: String) = BudgetEntity(
             id = item.id,
+            ownerId = ownerId,
             category = item.category.apiValue,
             month = item.month,
             year = item.year,
@@ -106,9 +141,13 @@ data class BudgetEntity(
     }
 }
 
-@Entity(tableName = "savings")
+@Entity(
+    tableName = "savings",
+    indices = [Index(value = ["ownerId"])]
+)
 data class SavingEntity(
     @PrimaryKey val id: String,
+    val ownerId: String,
     val title: String,
     val category: String,
     val targetAmount: Long,
@@ -129,8 +168,9 @@ data class SavingEntity(
     )
 
     companion object {
-        fun fromDomain(item: SavingGoal) = SavingEntity(
+        fun fromDomain(item: SavingGoal, ownerId: String) = SavingEntity(
             id = item.id,
+            ownerId = ownerId,
             title = item.title,
             category = item.category,
             targetAmount = item.targetAmount,
@@ -141,3 +181,19 @@ data class SavingEntity(
         )
     }
 }
+
+@Entity(
+    tableName = "analysis_histories",
+    indices = [Index(value = ["ownerId"])]
+)
+data class AnalysisHistoryEntity(
+    @PrimaryKey val id: String,
+    val ownerId: String,
+    val month: String,
+    val year: String,
+    val periodLabel: String,
+    val summary: String,
+    val datasetJson: String,
+    val resultJson: String,
+    val createdAt: String
+)

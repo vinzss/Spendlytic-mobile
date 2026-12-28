@@ -1,7 +1,6 @@
 package com.spendlytic.mobile.ui.screens.auth
 
-import android.net.Uri
-import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,43 +12,34 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.spendlytic.mobile.BuildConfig
 import com.spendlytic.mobile.core.i18n.LocalAppStrings
 import com.spendlytic.mobile.ui.components.FeedbackBanner
 import com.spendlytic.mobile.ui.components.SpendlyticCard
+import com.spendlytic.mobile.ui.theme.SafeEmerald
+import com.spendlytic.mobile.ui.theme.SafeEmeraldSoft
 import com.spendlytic.mobile.ui.viewmodel.AuthUiState
 
 @Composable
 fun LoginScreen(
     uiState: AuthUiState,
     onLogin: (email: String, password: String, keepSignedIn: Boolean) -> Unit,
-    onBeginOAuth: () -> Unit,
+    onLoginDemo: () -> Unit,
     onNavigateRegister: () -> Unit,
     onNavigateForgotPassword: () -> Unit,
     onOpenSettings: () -> Unit,
     onClearMessages: () -> Unit
 ) {
     val strings = LocalAppStrings.current
-    val context = LocalContext.current
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var keepSignedIn by remember { mutableStateOf(true) }
     var showPassword by remember { mutableStateOf(false) }
-
-    fun launchOAuth(provider: String) {
-        onBeginOAuth()
-        val base = BuildConfig.API_BASE_URL.trimEnd('/')
-        val uri = Uri.parse("$base/auth/$provider")
-        runCatching {
-            CustomTabsIntent.Builder().build().launchUrl(context, uri)
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -63,7 +53,7 @@ fun LoginScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = strings.appTitle,
                     style = MaterialTheme.typography.headlineMedium,
@@ -80,6 +70,27 @@ fun LoginScreen(
             }
         }
 
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(99.dp))
+                .background(SafeEmeraldSoft)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.VerifiedUser,
+                contentDescription = null,
+                tint = SafeEmerald,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = strings.standaloneBadge,
+                style = MaterialTheme.typography.labelSmall,
+                color = SafeEmerald
+            )
+        }
+
         if (!uiState.errorMessage.isNullOrBlank()) {
             FeedbackBanner(message = uiState.errorMessage, isError = true, onDismiss = onClearMessages)
         }
@@ -89,25 +100,22 @@ fun LoginScreen(
 
         SpendlyticCard(contentPadding = PaddingValues(18.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
-                    onClick = { launchOAuth("google") },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(10.dp)
+                FilledTonalButton(
+                    onClick = onLoginDemo,
+                    enabled = !uiState.isLoading,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(12.dp)
                 ) {
-                    Icon(Icons.Default.AccountCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.School, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(strings.continueWithGoogle)
+                    Text(strings.demoModeButton, style = MaterialTheme.typography.labelLarge)
                 }
 
-                OutlinedButton(
-                    onClick = { launchOAuth("github") },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(strings.continueWithGithub)
-                }
+                Text(
+                    text = strings.demoModeHint,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -181,7 +189,11 @@ fun LoginScreen(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     if (uiState.isLoading) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
                     } else {
                         Text(strings.loginSubmit, style = MaterialTheme.typography.labelLarge)
                     }

@@ -4,12 +4,16 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.security.SecureRandom
 import java.util.Base64
 
 /**
- * Stores JWT access tokens using Android Keystore-backed AES256_GCM EncryptedSharedPreferences
- * when keepSignedIn is enabled, or strictly in memory otherwise. Never falls back to plaintext prefs.
+ * Stores active standalone user session & optional access tokens using Android Keystore-backed
+ * AES256_GCM EncryptedSharedPreferences when keepSignedIn is enabled, or strictly in memory
+ * otherwise. Never falls back to plaintext prefs.
  * Also tracks single-use OAuth pending state to block unsolicited deep-link login CSRF.
  */
 class SecureTokenStorage(context: Context) {
@@ -40,6 +44,30 @@ class SecureTokenStorage(context: Context) {
         }.getOrNull()
     }
 
+    private val _activeUserIdFlow = MutableStateFlow<String?>(
+        encryptedPrefs?.getString(KEY_ACTIVE_USER_ID, null)?.takeIf { it.isNotBlank() }
+    )
+    val activeUserIdFlow: StateFlow<String?> = _activeUserIdFlow.asStateFlow()
+
+    fun saveActiveUserId(userId: String, keepSignedIn: Boolean) {
+        val clean = userId.trim()
+        if (clean.isEmpty()) {
+            clearToken()
+            return
+        }
+        _activeUserIdFlow.value = clean
+        if (keepSignedIn) {
+            encryptedPrefs?.edit()?.putString(KEY_ACTIVE_USER_ID, clean)?.apply()
+        } else {
+            encryptedPrefs?.edit()?.remove(KEY_ACTIVE_USER_ID)?.apply()
+        }
+    }
+
+    fun getActiveUserId(): String? {
+        return _activeUserIdFlow.value?.takeIf { it.isNotBlank() }
+            ?: encryptedPrefs?.getString(KEY_ACTIVE_USER_ID, null)?.takeIf { it.isNotBlank() }
+    }
+
     fun saveToken(token: String, keepSignedIn: Boolean) {
         val clean = token.trim()
         if (clean.isEmpty()) {
@@ -68,11 +96,12 @@ class SecureTokenStorage(context: Context) {
 
     fun clearToken() {
         inMemoryToken = null
+        _activeUserIdFlow.value = null
         clearPendingOAuth()
         encryptedPrefs?.edit()?.clear()?.apply()
     }
 
-    fun hasActiveSession(): Boolean = !getToken().isNullOrBlank()
+    fun hasActiveSession(): Boolean = !getActiveUserId().isNullOrBlank() || !getToken().isNullOrBlank()
 
     fun beginOAuthFlow(): String {
         val bytes = ByteArray(24)
@@ -97,6 +126,7 @@ class SecureTokenStorage(context: Context) {
     companion object {
         private const val PREFS_NAME = "spendlytic_secure_session"
         private const val KEY_ACCESS_TOKEN = "jwt_access_token"
+        private const val KEY_ACTIVE_USER_ID = "active_local_user_id"
         private const val OAUTH_PENDING_TTL_MS = 5L * 60L * 1000L // 5 minutes
         private val jwtFormatRegex = Regex("^[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}$")
 

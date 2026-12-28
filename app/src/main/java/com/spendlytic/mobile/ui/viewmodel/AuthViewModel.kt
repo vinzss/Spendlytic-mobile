@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spendlytic.mobile.core.util.PasswordValidator
 import com.spendlytic.mobile.data.repository.AuthRepository
+import com.spendlytic.mobile.data.repository.FinanceRepository
 import com.spendlytic.mobile.domain.model.User
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -25,7 +26,8 @@ data class AuthUiState(
 )
 
 class AuthViewModel(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val financeRepository: FinanceRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState())
@@ -78,6 +80,19 @@ class AuthViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
             authRepository.login(email, password, keepSignedIn)
+                .onSuccess { user ->
+                    _uiState.update { it.copy(isLoading = false, user = user) }
+                }
+                .onFailure { ex ->
+                    _uiState.update { it.copy(isLoading = false, errorMessage = ex.message) }
+                }
+        }
+    }
+
+    fun loginDemo() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            authRepository.loginDemoAccount(financeRepository)
                 .onSuccess { user ->
                     _uiState.update { it.copy(isLoading = false, user = user) }
                 }
