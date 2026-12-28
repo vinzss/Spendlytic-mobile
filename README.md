@@ -1,6 +1,6 @@
 # Spendlytic Mobile (Android – Kotlin & Jetpack Compose)
 
-Aplikasi mobile Android native untuk melacak dan mengelola keuangan mahasiswa — hasil migrasi penuh 1:1 dari proyek web React **Spendlytic** ke **Kotlin (Jetpack Compose + Material 3 + MVVM + Room + Retrofit)**.
+Aplikasi mobile Android native untuk melacak dan mengelola keuangan mahasiswa.
 
 ## Fitur Utama (100% Paritas Web React)
 - **Autentikasi & Keamanan**: Login email/password (+ Keep Signed In terenkripsi di Android Keystore), Social Login OAuth (Google & GitHub via Custom Tabs + Deep Link), Registrasi 2-Langkah dengan OTP 6-digit & countdown 120s, Forgot Password 2-Langkah, Change Password dengan validasi 4 aturan password, serta Logout bersih (hapus token + Room cache).
