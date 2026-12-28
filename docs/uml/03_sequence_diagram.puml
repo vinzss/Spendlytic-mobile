@@ -1,0 +1,107 @@
+@startuml Spendlytic_Sequence
+!theme plain
+skinparam dpi 125
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Roboto
+skinparam defaultFontSize 10
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #4C175A
+  ActorBorderColor #4C175A
+  ActorBackgroundColor #F6EEFA
+  LifeLineBorderColor #9A52A3
+  LifeLineBackgroundColor #FAF7FC
+  ParticipantBorderColor #4C175A
+  ParticipantBackgroundColor #FFFFFF
+  GroupBorderColor #FF6B00
+  GroupHeaderFontColor #4C175A
+  GroupBackgroundColor #FFF7ED
+}
+
+title **Spendlytic Mobile - Sequence Diagram (Auth JWT, OCR Pengeluaran & Analisis AI)**
+
+actor "Mahasiswa" as User
+participant "Compose UI" as UI
+participant "ViewModel" as VM
+participant "Repository" as Repo
+participant "Keystore /\nRoom DB" as Local
+participant "Retrofit +\nAuthInterceptor" as Net
+participant "Backend API\n(:5000)" as API
+database "PostgreSQL" as DB
+participant "AI / OCR\n(:8000-8002)" as AI
+
+group 1. Autentikasi JWT Aman
+  User -> UI : Input email, password, keepSignedIn & klik Masuk
+  UI -> VM : login(email, password, keepSignedIn)
+  VM -> Repo : login(email, password, keepSignedIn)
+  Repo -> Net : POST /login
+  Net -> API : POST /login
+  API -> DB : SELECT user WHERE email = ?
+  DB --> API : User (bcrypt hash)
+  API --> Net : 200 OK { accessToken, user }
+  Net --> Repo : ApiResponse<LoginData>
+  Repo -> Local : saveToken(token, keepSignedIn) [EncryptedPrefs/Memory]
+  Repo --> VM : Result.Success(user)
+  VM --> UI : AuthUiState.Authenticated(user)
+  UI --> User : Navigasi ke Dashboard
+end
+
+group 2. Scan Struk OCR & Simpan Pengeluaran Batch
+  User -> UI : Pilih foto struk (Kamera / Galeri)
+  UI -> VM : onReceiptImagesSelected(uris)
+  VM -> Repo : scanReceipt(sanitizedFile <= 10MB, EXIF stripped)
+  Repo -> Net : POST /expenses/scan-receipt (Multipart + Bearer JWT)
+  Net -> API : verifyToken() & multer check
+  API -> AI : POST :8002/scan-receipt
+  AI --> API : Extracted items [{title, amount, category, date}]
+  API --> Net : 200 OK { items[] }
+  Net --> Repo : Result.Success(scannedItems)
+  Repo --> VM : Normalisasi nominal & status needs_review
+  VM --> UI : Isi Form Multi-Item otomatis
+  User -> UI : Review item & klik Simpan
+  UI -> VM : submitExpenseItems()
+  VM -> Repo : addExpenses(validItems)
+  loop Setiap item pengeluaran
+    Repo -> Net : POST /expenses (Bearer JWT)
+    Net -> API : POST /expenses
+    API -> DB : INSERT INTO expenses
+    DB --> API : Saved Expense
+    API --> Net : 201 Created
+  end
+  Repo -> Local : expenseDao.upsertAll(expenses)
+  Repo --> VM : Result.Success(updatedList)
+  VM --> UI : Update metrik, grafik tren & riwayat
+end
+
+group 3. Analisis Keuangan AI (TensorFlow + GenAI) & Simpan Snapshot
+  User -> UI : Pilih Bulan & Tahun, klik Analisis
+  UI -> VM : runAnalysis(month, year, locale)
+  VM -> Repo : analyzeMonthlyFinance(month, year, locale)
+  Repo -> Net : POST /analysis/analyze (Bearer JWT)
+  Net -> API : POST /analysis/analyze
+  API -> DB : Query incomes, expenses, budgets, savings
+  DB --> API : Dataset 12+ metrik periode aktif
+  API -> AI : POST :8000/predict (TensorFlow)
+  AI --> API : Rekomendasi % & Rp per 5 kategori + status
+  opt GENAI_FINANCE_ENABLED == true
+    API -> AI : POST :8001/generate-insight (Groq LLM)
+    AI --> API : Narasi rekomendasi personal
+  end
+  API --> Net : 200 OK { AnalysisResult }
+  Net --> Repo : Result.Success(analysisResult)
+  Repo --> VM : Hitung perbandingan Actual vs AI
+  VM --> UI : Render grafik Actual vs AI & Insight
+  opt Simpan ke Riwayat Analisis
+    User -> UI : Klik Simpan Analisis
+    UI -> VM : saveCurrentAnalysis()
+    VM -> Repo : saveAnalysisHistory(snapshot)
+    Repo -> Net : POST /analysis/history
+    Net -> API : INSERT INTO analysis_histories (JSONB)
+    API --> Repo : 201 Created
+    Repo --> VM : Refresh Tab Riwayat
+  end
+end
+
+@enduml

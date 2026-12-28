@@ -1,0 +1,66 @@
+@startuml Spendlytic_Activity_Expense_OCR
+!theme plain
+skinparam dpi 140
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Roboto
+skinparam defaultFontSize 11
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #4C175A
+  DiamondBackgroundColor #F6EEFA
+  DiamondBorderColor #4C175A
+  StartColor #4C175A
+  EndColor #FF6B00
+  ArrowColor #4C175A
+}
+skinparam swimlane {
+  BorderColor #9A52A3
+  TitleBackgroundColor #F6EEFA
+  TitleFontColor #4C175A
+}
+
+title **Spendlytic Mobile - Activity Diagram A: Pencatatan Pengeluaran & Scan Struk OCR**
+
+|Mahasiswa|
+start
+:Buka Tab Pengeluaran &\nTekan "Tambah Pengeluaran";
+if (Metode Input?) then (Scan Struk OCR)
+  :Ambil Foto Kamera / Pilih\nMulti-Foto Struk dari Galeri;
+  |Spendlytic Mobile (Compose + VM)|
+  :Validasi MIME (JPG/PNG/WEBP),\nUkuran <= 10MB & Strip EXIF GPS;
+  if (File Valid?) then (Tidak)
+    :Tampilkan Pesan Error\nValidasi File;
+    stop
+  else (Ya)
+    :Kirim Multipart Request\nPOST /expenses/scan-receipt\n(Bearer JWT);
+    |Backend Express & OCR (:8002)|
+    :Verifikasi JWT & Teruskan\nke OCR Receipt Service;
+    :Ekstrak Item, Nominal,\nTanggal & Kategori AI;
+    |Spendlytic Mobile (Compose + VM)|
+    :Normalisasi Nominal &\nIsi Form Multi-Item (needs_review);
+    :Hapus File Sementara di cacheDir;
+    |Mahasiswa|
+    :Review & Perbaiki Item\nHasil Scan jika Diperlukan;
+  endif
+else (Input Manual)
+  :Isi Form Multi-Item\n(Judul, Nominal, Tanggal,\nKategori AI, Catatan);
+endif
+
+:Tekan "Simpan Pengeluaran";
+|Spendlytic Mobile (Compose + VM)|
+:Validasi Field Wajib &\nNominal > 0 pada Semua Baris;
+if (Valid?) then (Tidak)
+  :Tampilkan Pesan Validasi Form;
+  stop
+else (Ya)
+  |Backend Express & OCR (:8002)|
+  :POST /expenses (Batch)\nSimpan ke Tabel PostgreSQL;
+  |Spendlytic Mobile (Compose + VM)|
+  :Upsert ke Room Local Cache,\nPerbarui Metrik & Grafik Tren;
+endif
+
+|Mahasiswa|
+:Lihat Riwayat & Tren\nPengeluaran Terbaru;
+stop
+@enduml

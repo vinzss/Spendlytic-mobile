@@ -1,0 +1,107 @@
+@startuml Spendlytic_UseCase
+!theme plain
+skinparam dpi 135
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Roboto
+skinparam defaultFontSize 12
+skinparam nodesep 14
+skinparam ranksep 36
+skinparam packageStyle rectangle
+skinparam packageBorderColor #4C175A
+skinparam packageBackgroundColor #FAF7FC
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #4C175A
+  FontColor #1E1B2E
+  ArrowColor #4C175A
+}
+skinparam actor {
+  BackgroundColor #F3E8FF
+  BorderColor #4C175A
+  FontColor #1E1B2E
+}
+
+left to right direction
+
+title **Spendlytic Mobile (Kotlin) - Use Case Diagram**
+
+actor "Tamu\n(Guest)" as Guest
+actor "Mahasiswa\n(Pengguna)" as User
+
+Guest <|-- User
+
+rectangle "Aplikasi Mobile Spendlytic (Kotlin - Jetpack Compose)" {
+
+  package "Autentikasi & Akun" {
+    usecase "UC01: Registrasi\n2-Langkah" as UC01
+    usecase "UC02: Verifikasi\nOTP 6-Digit" as UC02
+    usecase "UC03: Login Email\n& Password" as UC03
+    usecase "UC04: Login OAuth\n(Google / GitHub)" as UC04
+    usecase "UC05: Reset\nPassword" as UC05
+    usecase "UC06: Ubah\nPassword" as UC06
+    usecase "UC07: Logout &\nHapus Sesi" as UC07
+  }
+
+  package "Keuangan Harian" {
+    usecase "UC08: Kelola Pemasukan\n(CRUD, Batch, Tren)" as UC08
+    usecase "UC09: Kelola Pengeluaran\n(CRUD, Batch, Tren)" as UC09
+    usecase "UC10: Scan Struk OCR\n(Multi-Foto)" as UC10
+    usecase "UC11: Kelola Budget\n(5 Kategori AI)" as UC11
+    usecase "UC12: Kelola Target\nSimpanan (Savings)" as UC12
+  }
+
+  package "Dashboard, AI & Laporan" {
+    usecase "UC13: Dashboard &\nFilter Periode (6 Mode)" as UC13
+    usecase "UC14: Analisis Keuangan\nAI (TensorFlow)" as UC14
+    usecase "UC15: Narasi Insight\nGenAI (Opsional)" as UC15
+    usecase "UC16: Riwayat Snapshot\nAnalisis" as UC16
+    usecase "UC17: Laporan Bulanan &\nEkspor CSV / PDF" as UC17
+  }
+
+  package "Preferensi & Bantuan" {
+    usecase "UC18: Atur Tema (Light/Dark)\n& Bahasa (ID/EN)" as UC18
+    usecase "UC19: Kontak &\nPrivasi / Syarat" as UC19
+  }
+}
+
+actor "SMTP Email\nService" as Email #FFF7ED
+actor "OAuth Provider\n(Google/GitHub)" as OAuth #FFF7ED
+actor "OCR Service\n(:8002)" as OCR #FFF7ED
+actor "TensorFlow API\n(:8000)" as TF #ECFDF5
+actor "GenAI API\n(:8001)" as GenAI #ECFDF5
+
+' Guest
+Guest --> UC01
+Guest --> UC03
+Guest --> UC05
+Guest --> UC18
+Guest --> UC19
+
+' Mahasiswa
+User --> UC06
+User --> UC07
+User --> UC08
+User --> UC09
+User --> UC11
+User --> UC12
+User --> UC13
+User --> UC14
+User --> UC17
+
+' Include & Extend
+UC01 ..> UC02 : <<include>>
+UC05 ..> UC02 : <<include>>
+UC04 ..> UC03 : <<extend>>
+UC10 ..> UC09 : <<extend>>
+UC15 ..> UC14 : <<extend>>
+UC16 ..> UC14 : <<extend>>
+
+' External Systems (Right)
+UC02 --> Email
+UC04 --> OAuth
+UC10 --> OCR
+UC14 --> TF
+UC15 --> GenAI
+
+@enduml

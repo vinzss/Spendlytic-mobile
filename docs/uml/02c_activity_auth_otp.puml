@@ -1,0 +1,72 @@
+@startuml Spendlytic_Activity_Auth_OTP
+!theme plain
+skinparam dpi 140
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Roboto
+skinparam defaultFontSize 11
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #4C175A
+  DiamondBackgroundColor #F6EEFA
+  DiamondBorderColor #4C175A
+  StartColor #4C175A
+  EndColor #4C175A
+  ArrowColor #4C175A
+}
+skinparam swimlane {
+  BorderColor #9A52A3
+  TitleBackgroundColor #F6EEFA
+  TitleFontColor #4C175A
+}
+
+title **Spendlytic Mobile - Activity Diagram C: Registrasi 2-Langkah (OTP) & Login Aman**
+
+|Mahasiswa (Tamu)|
+start
+:Buka Aplikasi Spendlytic;
+if (Sudah Punya Akun?) then (Belum - Registrasi)
+  :Langkah 1: Masukkan Alamat Email\n& Tekan "Kirim Kode OTP";
+  |Spendlytic Mobile (Compose + VM)|
+  :Validasi Format Email (Regex);
+  |Backend Express & SMTP|
+  :POST /send-otp -> Generate 6-Digit OTP\n& Kirim ke Email (Berlaku 120s);
+  |Mahasiswa (Tamu)|
+  :Masukkan 6-Digit OTP\n& Tekan "Verifikasi OTP";
+  |Backend Express & SMTP|
+  :POST /verify-otp -> Cek Kecocokan &\nMasa Berlaku OTP di otp_requests;
+  if (OTP Valid?) then (Tidak)
+    |Spendlytic Mobile (Compose + VM)|
+    :Tampilkan Error OTP &\nOpsi Kirim Ulang (Timer 120s);
+    stop
+  else (Ya)
+    |Mahasiswa (Tamu)|
+    :Langkah 2: Isi Nama Lengkap,\nPassword & Konfirmasi Password;
+    |Spendlytic Mobile (Compose + VM)|
+    :Cek 4 Aturan Password\n(>=8 char, huruf, angka, spesial);
+    |Backend Express & SMTP|
+    :POST /register -> Hash Password (bcrypt)\n& Simpan User ke PostgreSQL;
+  endif
+else (Sudah - Login)
+  |Mahasiswa (Tamu)|
+  if (Metode Login?) then (OAuth Google / GitHub)
+    :Klik "Lanjutkan dengan Google/GitHub";
+    |Spendlytic Mobile (Compose + VM)|
+    :Buka Chrome Custom Tabs ke /auth/{provider};
+    |Backend Express & SMTP|
+    :Tukar Auth Code -> Profil OAuth\n& Redirect Deep Link + JWT;
+  else (Email & Password)
+    |Mahasiswa (Tamu)|
+    :Isi Email, Password &\nOpsi "Tetap Masuk (Keep Signed In)";
+    |Backend Express & SMTP|
+    :POST /login -> Verifikasi bcrypt\n& Terbitkan JWT Access Token;
+  endif
+endif
+
+|Spendlytic Mobile (Compose + VM)|
+:Simpan JWT di SecureTokenStorage\n(EncryptedSharedPreferences jika Keep Signed In,\natau In-Memory jika tidak);
+:GET /users/me -> Muat Profil & Navigasi ke Dashboard;
+
+|Mahasiswa (Tamu)|
+stop
+@enduml

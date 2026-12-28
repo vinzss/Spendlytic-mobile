@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Stylized S wallet mark in white & orange accent -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,36 C36,30 42,26 54,26 C66,26 72,31 72,38 L62,38 C62,35 59,33 54,33 C49,33 46,35 46,38 C46,41 49,42 56,44 C66,46 73,50 73,59 C73,68 65,74 54,74 C41,74 34,68 34,59 L44,59 C44,63 48,66 54,66 C60,66 63,64 63,60 C63,56 60,55 52,53 C42,51 36,46 36,36 Z" />
+    <path
+        android:fillColor="#FF6B00"
+        android:pathData="M68,28 A6,6 0 1,0 80,28 A6,6 0 1,0 68,28 Z" />
+</vector>

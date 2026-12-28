@@ -1,0 +1,70 @@
+@startuml Spendlytic_Activity_AI_Analysis
+!theme plain
+skinparam dpi 140
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Roboto
+skinparam defaultFontSize 11
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #4C175A
+  DiamondBackgroundColor #F6EEFA
+  DiamondBorderColor #4C175A
+  StartColor #4C175A
+  EndColor #10B981
+  ArrowColor #4C175A
+}
+skinparam swimlane {
+  BorderColor #9A52A3
+  TitleBackgroundColor #F6EEFA
+  TitleFontColor #4C175A
+}
+
+title **Spendlytic Mobile - Activity Diagram B: Analisis Keuangan AI & Ekspor Laporan**
+
+|Mahasiswa|
+start
+:Buka Dashboard &\nTekan Tombol "Analisis AI";
+:Pilih Periode Bulan & Tahun;
+
+|Spendlytic Mobile (Compose + VM)|
+:Bangun Preview Dataset\n12 Metrik Keuangan Periode Aktif;
+
+|Mahasiswa|
+:Tekan "Mulai Analisis";
+
+|Backend Express & AI (:8000/:8001)|
+:Verify JWT & Agregasi Data\nIncome, Expense, Budget, Saving;
+:Panggil TensorFlow Finance API\nPOST :8000/predict;
+if (Layanan TensorFlow Aktif?) then (Tidak)
+  |Spendlytic Mobile (Compose + VM)|
+  :Tampilkan Status Error 503\n& Opsi Coba Lagi;
+  stop
+else (Ya)
+  |Backend Express & AI (:8000/:8001)|
+  if (GENAI_FINANCE_ENABLED = true?) then (Ya)
+    :Panggil GenAI Insight API\nPOST :8001/generate-insight;
+  else (Tidak)
+    :Tandai Narasi Opsional\n= Nonaktif (disabled);
+  endif
+  :Kembalikan AnalysisResult\n(Actual %, AI %, Budget, Saving);
+endif
+
+|Spendlytic Mobile (Compose + VM)|
+:Tampilkan Grafik Actual vs AI,\nStatus Finansial & Panel GenAI;
+
+|Mahasiswa|
+if (Pilih Aksi Lanjutan?) then (Simpan Riwayat)
+  |Backend Express & AI (:8000/:8001)|
+  :POST /analysis/history\nSimpan Snapshot ke PostgreSQL (JSONB);
+  |Spendlytic Mobile (Compose + VM)|
+  :Perbarui Tab Riwayat Analisis;
+elseif (Ekspor Laporan?) then (PDF / CSV)
+  |Spendlytic Mobile (Compose + VM)|
+  :Generate PDF (Android PdfDocument)\natau CSV & Buka Share Sheet;
+else (Tutup)
+endif
+
+|Mahasiswa|
+stop
+@enduml

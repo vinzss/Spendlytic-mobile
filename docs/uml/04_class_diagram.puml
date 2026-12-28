@@ -1,0 +1,285 @@
+@startuml Spendlytic_Class
+!theme plain
+skinparam dpi 130
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Roboto
+skinparam defaultFontSize 10
+skinparam classAttributeIconSize 0
+skinparam nodesep 16
+skinparam ranksep 24
+skinparam packageStyle rectangle
+skinparam packageBorderColor #4C175A
+skinparam packageBackgroundColor #FAF7FC
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #4C175A
+  HeaderBackgroundColor #F3E8FF
+  FontColor #1E1B2E
+  ArrowColor #4C175A
+}
+
+scale max 2600 width
+top to bottom direction
+
+title **Spendlytic Mobile (Kotlin - MVVM) - Class Diagram**
+
+package "Presentation Layer (ui.viewmodel)" as UILayer {
+  class AuthViewModel {
+    -authRepo: AuthRepository
+    -validator: PasswordValidator
+    +uiState: StateFlow<AuthUiState>
+    +login(email: String, pass: String, keep: Boolean): Unit
+    +sendOtp(email: String): Unit
+    +verifyOtp(email: String, otp: String): Unit
+    +register(name: String, email: String, pass: String): Unit
+    +resetPassword(email: String, otp: String, pass: String): Unit
+    +changePassword(oldPass: String, newPass: String): Unit
+    +logout(): Unit
+  }
+
+  class DashboardViewModel {
+    -financeRepo: FinanceRepository
+    -calculator: DashboardCalculator
+    -pdfGenerator: PdfReportGenerator
+    +uiState: StateFlow<DashboardUiState>
+    +updatePeriod(filter: PeriodFilter): Unit
+    +runAnalysis(month: String, year: String): Unit
+    +saveAnalysisSnapshot(): Unit
+    +exportReportPdf(): Unit
+    +exportReportCsv(): Unit
+  }
+
+  class TransactionViewModel {
+    -financeRepo: FinanceRepository
+    -fileSanitizer: FileSanitizer
+    +incomeState: StateFlow<TransactionUiState>
+    +expenseState: StateFlow<TransactionUiState>
+    +scanReceipts(uris: List<Uri>): Unit
+    +submitIncomeBatch(): Unit
+    +submitExpenseBatch(): Unit
+    +updateTransaction(id: String): Unit
+    +deleteTransaction(id: String): Unit
+  }
+
+  class BudgetSavingsViewModel {
+    -financeRepo: FinanceRepository
+    +budgetState: StateFlow<BudgetUiState>
+    +savingState: StateFlow<SavingUiState>
+    +saveBudget(budget: Budget): Unit
+    +deleteBudget(id: String): Unit
+    +saveSavingGoal(goal: SavingGoal): Unit
+    +deleteSavingGoal(id: String): Unit
+  }
+}
+
+package "Data Layer (data.repository & data.local)" as DataLayer {
+  interface SpendlyticApiService {
+    +login(req: LoginRequest): ApiResponse<LoginDto>
+    +register(req: RegisterRequest): ApiResponse<Unit>
+    +sendOtp(req: OtpRequest): ApiResponse<Unit>
+    +verifyOtp(req: VerifyOtpRequest): ApiResponse<Unit>
+    +getMe(): ApiResponse<UserDto>
+    +getIncomes(): ApiResponse<List<IncomeDto>>
+    +getExpenses(): ApiResponse<List<ExpenseDto>>
+    +scanReceipt(part: MultipartBody.Part): ApiResponse<ScanDto>
+    +getBudgets(m: String?, y: String?): ApiResponse<List<BudgetDto>>
+    +getSavings(): ApiResponse<SavingsListDto>
+    +analyzeFinance(req: AnalyzeReq): ApiResponse<AnalysisDto>
+    +getMonthlyReport(q: Map<String,String>): ApiResponse<ReportDto>
+  }
+
+  class SpendlyticDatabase {
+    +incomeDao(): IncomeDao
+    +expenseDao(): ExpenseDao
+    +budgetDao(): BudgetDao
+    +savingDao(): SavingDao
+    +clearAllUserData(): Unit
+  }
+
+  class AuthRepository {
+    -api: SpendlyticApiService
+    -tokenStorage: SecureTokenStorage
+    -db: SpendlyticDatabase
+    +login(email: String, pass: String, keep: Boolean): Result<User>
+    +register(name: String, email: String, pass: String): Result<Unit>
+    +verifyOtp(email: String, otp: String): Result<String>
+    +logout(): Unit
+  }
+
+  class FinanceRepository {
+    -api: SpendlyticApiService
+    -db: SpendlyticDatabase
+    +getIncomes(): Flow<List<Income>>
+    +getExpenses(): Flow<List<Expense>>
+    +scanReceipt(file: File): Result<List<Expense>>
+    +getBudgets(m: String?, y: String?): Flow<List<Budget>>
+    +getSavings(): Flow<List<SavingGoal>>
+    +analyze(m: String, y: String, lang: String): Result<AnalysisResult>
+    +getMonthlyReport(f: PeriodFilter): Result<MonthlyReport>
+  }
+}
+
+package "Core Security, Calc & Export (core)" as CoreLayer {
+  class SecureTokenStorage {
+    -encryptedPrefs: SharedPreferences
+    -inMemoryToken: String?
+    +saveToken(token: String, keep: Boolean): Unit
+    +getToken(): String?
+    +clearToken(): Unit
+  }
+
+  class AuthInterceptor {
+    -tokenStorage: SecureTokenStorage
+    +intercept(chain: Interceptor.Chain): Response
+  }
+
+  class PasswordValidator {
+    +MIN_LENGTH: Int = 8
+    +validate(password: String): PasswordRuleResult
+  }
+
+  class FileSanitizer {
+    +MAX_BYTES: Long = 10485760
+    +validateAndStripExif(ctx: Context, uri: Uri): File
+    +cleanupTempFiles(files: List<File>): Unit
+  }
+
+  class PdfReportGenerator {
+    +generateReportPdf(ctx: Context, r: MonthlyReport): File
+    +generateAnalysisPdf(ctx: Context, a: AnalysisResult): File
+  }
+
+  class DashboardCalculator {
+    +buildSummary(snapshot: FinanceSnapshot, filter: PeriodFilter): DashboardSummary
+  }
+}
+
+package "Domain Models (domain.model)" as DomainLayer {
+  enum IncomeCategory {
+    SALARY
+    FREELANCE
+    INVESTMENT
+    GIFT
+    OTHER
+  }
+
+  enum ExpenseCategory {
+    HOUSING
+    TRANSPORTATION
+    FOOD
+    UTILITIES
+    ENTERTAINMENT
+  }
+
+  enum BudgetStatus {
+    SAFE
+    NEAR_LIMIT
+    OVER_BUDGET
+    NOT_SET
+  }
+
+  class User {
+    +id: String
+    +name: String
+    +email: String
+  }
+
+  class Income {
+    +id: String
+    +title: String
+    +amount: Long
+    +date: String
+    +category: IncomeCategory
+  }
+
+  class Expense {
+    +id: String
+    +title: String
+    +amount: Long
+    +date: String
+    +category: ExpenseCategory
+  }
+
+  class Budget {
+    +id: String
+    +category: ExpenseCategory
+    +month: String
+    +year: String
+    +plannedAmount: Long
+    +usedAmount: Long
+    +usagePercentage(): Double
+    +status(): BudgetStatus
+  }
+
+  class SavingGoal {
+    +id: String
+    +title: String
+    +targetAmount: Long
+    +currentAmount: Long
+    +deadline: String?
+    +remaining(): Long
+    +progressPercentage(): Double
+  }
+
+  class AnalysisResult {
+    +summary: String
+    +actualPercentage: Map<String, Double>
+    +aiRecommendation: Map<String, Double>
+    +financialStatus: String
+    +financialLevel: String
+    +genAiInsight: String
+  }
+
+  class AnalysisHistory {
+    +id: String
+    +periodLabel: String
+    +createdAt: String
+    +result: AnalysisResult
+  }
+
+  class PeriodFilter {
+    +mode: PeriodMode
+    +year: String
+    +month: String
+    +startDate: String
+    +endDate: String
+  }
+}
+
+' Susunan vertikal rapi agar tidak melebar horizontal
+UILayer -[hidden]down-> DataLayer
+DataLayer -[hidden]down-> CoreLayer
+CoreLayer -[hidden]down-> DomainLayer
+
+' Relasi Utama
+AuthViewModel --> AuthRepository
+AuthViewModel --> PasswordValidator
+DashboardViewModel --> FinanceRepository
+DashboardViewModel --> DashboardCalculator
+DashboardViewModel --> PdfReportGenerator
+TransactionViewModel --> FinanceRepository
+TransactionViewModel --> FileSanitizer
+BudgetSavingsViewModel --> FinanceRepository
+
+AuthRepository --> SpendlyticApiService
+AuthRepository --> SecureTokenStorage
+AuthRepository --> SpendlyticDatabase
+FinanceRepository --> SpendlyticApiService
+FinanceRepository --> SpendlyticDatabase
+AuthInterceptor --> SecureTokenStorage
+
+Income --> IncomeCategory
+Expense --> ExpenseCategory
+Budget --> ExpenseCategory
+Budget ..> BudgetStatus
+AnalysisHistory *-- AnalysisResult
+FinanceRepository ..> Income
+FinanceRepository ..> Expense
+FinanceRepository ..> Budget
+FinanceRepository ..> SavingGoal
+FinanceRepository ..> AnalysisResult
+DashboardCalculator ..> PeriodFilter
+AuthRepository ..> User
+
+@enduml
